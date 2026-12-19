@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090c">
+<title>Les 24 Heures de Noël</title>
+<style>
+  :root{--bg:#07090c;--panel:#10151b;--line:#212a33;--txt:#eef2f6;--dim:#7f8b97;
+    --yellow:#ffd400;--green:#18c964;--red:#ff3b3b;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  #app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
+
+  /* barre de position */
+  #hud{display:none;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  #hud.on{display:block}
+  .hudtop{display:flex;justify-content:space-between;align-items:center}
+  .car{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+  .num{background:var(--yellow);color:#000;font-weight:900;border-radius:6px;padding:3px 8px;font-size:15px}
+  .pos{font-size:34px;font-weight:900;line-height:1}
+  .pos small{font-size:15px;color:var(--dim);font-weight:600}
+  .pos.bump{animation:bump .6s}
+  @keyframes bump{40%{transform:scale(1.35);color:var(--green)}}
+  .grid{display:flex;gap:4px;margin-top:10px}
+  .grid i{flex:1;height:7px;border-radius:4px;background:#26303a;transition:background .4s}
+  .grid i.me{background:var(--yellow)}
+
+  /* écrans */
+  .screen{display:none;flex:1;flex-direction:column;justify-content:center;gap:18px;padding:18px 0;text-align:center}
+  .screen.on{display:flex;animation:fade .5s}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+  .k{color:var(--dim);font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:700}
+  h1{font-size:44px;font-weight:900;text-transform:uppercase;line-height:.95;letter-spacing:-.01em}
+  h1 span,h2 span{color:var(--yellow)}
+  h2{font-size:28px;font-weight:900;text-transform:uppercase;line-height:1}
+  p{font-size:17px;line-height:1.45;color:#cdd5dd}
+  p b{color:var(--txt)}
+  .live{display:inline-flex;align-items:center;gap:8px;color:var(--red);font-weight:800;font-size:12px;letter-spacing:.3em;justify-content:center}
+  .live i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:18px;font-size:18px;font-weight:800;
+    background:var(--yellow);color:#000;letter-spacing:.02em;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--txt);border:1px solid #33404c}
+  .btn:active{transform:scale(.98)}
+  .msg{min-height:50px;font-size:17px;font-weight:700}
+  .msg.ok{color:var(--green)} .msg.ko{color:var(--red)} .msg.hl{color:var(--yellow)}
+  .step{display:inline-block;margin:0 auto;border:1px solid #33404c;border-radius:999px;padding:5px 12px;
+    font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--dim)}
+  .hide{display:none!important}
+
+  /* 1. feux */
+  .lights{display:flex;justify-content:center;gap:10px;background:#000;border-radius:14px;padding:18px 12px;border:1px solid var(--line)}
+  .lights i{width:46px;height:46px;border-radius:50%;background:#2a1212;transition:background .05s,box-shadow .05s}
+  .lights i.on{background:var(--red);box-shadow:0 0 18px var(--red)}
+  .tapzone{border:2px dashed #33404c;border-radius:16px;min-height:150px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:800;color:var(--dim);cursor:pointer}
+  .tapzone.armed{border-color:var(--yellow);color:var(--yellow)}
+
+  /* 2. compte-tours */
+  .tach{position:relative;width:100%;max-width:320px;margin:0 auto}
+  .tach svg{width:100%;display:block}
+  .gear{text-align:center;margin-top:6px}
+  .gear b{display:block;font-size:44px;font-weight:900;line-height:1}
+  .gear small{color:var(--dim);font-size:12px;letter-spacing:.25em;font-weight:700}
+
+  /* 3. stand */
+  .wheels{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:300px;margin:0 auto;width:100%}
+  .wheel{position:relative;height:78px;border-radius:14px;background:#1a2129;border:1px solid var(--line);overflow:hidden;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--dim)}
+  .wheel .fill{position:absolute;left:0;bottom:0;right:0;height:0;background:var(--green);opacity:.85;transition:height .08s}
+  .wheel span{position:relative}
+  .wheel.done span{color:#000}
+  .bigtap{height:120px;font-size:26px;border-radius:18px}
+  .timer{font-size:30px;font-weight:800}
+
+  /* 4. freinage */
+  .track{position:relative;height:110px;background:#1a2129;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+  .track .zone{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(255,212,0,.35) 0 10px,rgba(255,212,0,.15) 10px 20px);
+    border-left:2px solid var(--yellow);border-right:2px solid var(--yellow)}
+  .track .gravel{position:absolute;top:0;bottom:0;right:0;width:8%;background:repeating-radial-gradient(circle at 3px 3px,#6b5a3e 0 2px,#3c3325 2px 6px)}
+  .track .lane{position:absolute;left:0;right:0;top:50%;border-top:2px dashed #33404c}
+  .track .rival,.track .me{position:absolute;top:50%;width:46px;height:24px;border-radius:7px;transform:translate(-50%,-50%);
+    font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .track .rival{background:#c9d1d9;color:#000;top:30%}
+  .track .me{background:var(--yellow);color:#000;top:70%}
+  .track .lbl{position:absolute;bottom:4px;font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--yellow)}
+
+  /* arrivée et prix */
+  .chk{width:180px;height:56px;margin:0 auto;border-radius:4px;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/28px 28px;animation:wave 1.2s ease-in-out infinite}
+  @keyframes wave{50%{transform:skewY(-5deg) scaleY(1.06)}}
+  .stats{display:flex;justify-content:center;gap:22px}
+  .stats div{font-size:12px;color:var(--dim);letter-spacing:.15em;text-transform:uppercase;font-weight:700}
+  .stats b{display:block;font-size:22px;color:var(--txt);letter-spacing:0}
+  .ticket{background:#f4efe4;color:#111;border-radius:16px;overflow:hidden;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.6);
+    transform:scale(.92);opacity:0;transition:all 1s cubic-bezier(.2,.8,.2,1)}
+  .show .ticket{transform:none;opacity:1}
+  .ticket .main{padding:22px 22px 18px;position:relative}
+  .ticket .main::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;
+    background:repeating-linear-gradient(90deg,#111 0 9px,#f4efe4 9px 18px)}
+  .ticket .ev{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#7a6a4a;font-weight:800;margin-top:6px}
+  .ticket h3{font-size:38px;font-weight:900;line-height:.95;text-transform:uppercase;margin:8px 0 10px}
+  .ticket .date{font-size:20px;font-weight:800;color:#b3261e}
+  .ticket .place{font-size:15px;margin-top:4px}
+  .ticket .details{display:flex;gap:18px;margin-top:14px;font-size:12px;color:#555}
+  .ticket .details b{display:block;color:#111;font-size:15px}
+  .ticket .stub{border-top:3px dashed #b9ad94;background:#ece5d5;display:flex;justify-content:space-between;align-items:center;padding:12px 22px}
+  .ticket .stub b{font-size:30px;font-weight:900}
+  .ticket .stub small{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7a6a4a;font-weight:800}
+  .words,.sign{opacity:0;transition:opacity 1.4s 1.2s}
+  .show .words,.show .sign{opacity:1}
+  .sign{transition-delay:2.2s;color:var(--dim)}
+  .words b{color:var(--yellow)}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="hud">
+    <div class="hudtop">
+      <div class="car"><span class="num">24</span> Christophe / Pierre</div>
+      <div class="pos mono" id="pos">P12<small>/12</small></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- intro -->
+  <section class="screen on" id="s-intro">
+    <div class="live"><i></i> EN DIRECT</div>
+    <h1>Les 24 Heures<br><span>de Noël</span></h1>
+    <div class="k">Circuit de Maizières · 24 décembre 2026</div>
+    <p>Équipage <b>n°24, Christophe et Pierre</b>, écurie Père &amp; Fils.<br><br>
+      Ton coéquipier a raté les qualifs : vous partez <b>derniers sur 12</b>.<br>
+      Le volant est à toi. Quatre épreuves pour remonter jusqu'à la victoire.</p>
+    <button class="btn" data-go="s-start">Prendre le volant</button>
+  </section>
+
+  <!-- 1. départ -->
+  <section class="screen" id="s-start">
+    <span class="step">ÉPREUVE 1/4 · LE DÉPART</span>
+    <p>Les feux s'allument un par un. <b>Quand ils s'éteignent tous, touche la zone</b>. Pas avant, sinon c'est le faux départ.</p>
+    <div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tapzone" id="startzone">Je suis prêt</div>
+    <div class="msg" id="startmsg"></div>
+    <button class="btn hide" id="startnext" data-go="s-gear">Épreuve suivante</button>
+  </section>
+
+  <!-- 2. vitesses -->
+  <section class="screen" id="s-gear">
+    <span class="step">ÉPREUVE 2/4 · LA LIGNE DROITE</span>
+    <p>Passe les vitesses <b>quand l'aiguille est dans le vert</b>. Chaque passage réussi, c'est une voiture de passée.</p>
+    <div class="tach">
+      <svg viewBox="0 0 200 118">
+        <path d="M20 110 A80 80 0 0 1 180 110" fill="none" stroke="#26303a" stroke-width="14"/>
+        <path id="gz" fill="none" stroke="#18c964" stroke-width="14"/>
+        <path id="rz" fill="none" stroke="#ff3b3b" stroke-width="14"/>
+        <g id="ticks"></g>
+        <line id="needle" x1="100" y1="110" x2="100" y2="38" stroke="#ffd400" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="100" cy="110" r="7" fill="#ffd400"/>
+      </svg>
+      <div class="gear"><b id="gearnum">2</b><small>RAPPORT</small></div>
+    </div>
+    <div class="tapzone" id="gearzone">Démarrer la ligne droite</div>
+    <div class="msg" id="gearmsg"></div>
+    <button class="btn hide" id="gearnext" data-go="s-pit">Épreuve suivante</button>
+  </section>
+
+  <!-- 3. stand -->
+  <section class="screen" id="s-pit">
+    <span class="step">ÉPREUVE 3/4 · L'ARRÊT AU STAND</span>
+    <p>Pneus usés, direction les stands. <b>Tape le plus vite possible</b> pour serrer les quatre roues.</p>
+    <div class="timer mono" id="pittimer">0,0 s</div>
+    <div class="wheels" id="wheels">
+      <div class="wheel"><div class="fill"></div><span>AV G</span></div>
+      <div class="wheel"><div class="fill"></div><span>AV D</span></div>
+      <div class="wheel"><div class="fill"></div><span>AR G</span></div>
+      <div class="wheel"><div class="fill"></div><span>AR D</span></div>
+    </div>
+    <button class="btn bigtap" id="pittap">SERRER</button>
+    <div class="msg" id="pitmsg"></div>
+    <button class="btn hide" id="pitnext" data-go="s-brake">Dernier tour</button>
+  </section>
+
+  <!-- 4. freinage -->
+  <section class="screen" id="s-brake">
+    <span class="step">ÉPREUVE 4/4 · LE DERNIER VIRAGE</span>
+    <p>Dernier tour. Le <b>n°7 Rodolphe / Comète</b> est juste devant. Freine <b>dans la zone jaune</b> pour le passer au virage. Trop tôt, il te garde derrière. Trop tard, c'est le bac à graviers.</p>
+    <div class="track" id="track">
+      <div class="lane"></div><div class="gravel"></div>
+      <div class="zone" id="zone"><span class="lbl" style="left:4px">FREINAGE</span></div>
+      <div class="rival" id="rival">7</div><div class="me" id="mecar">24</div>
+    </div>
+    <div class="tapzone" id="brakezone">Lancer le dernier tour</div>
+    <div class="msg" id="brakemsg"></div>
+  </section>
+
+  <!-- arrivée -->
+  <section class="screen" id="s-finish">
+    <div class="chk"></div>
+    <div class="k">Drapeau à damier</div>
+    <h1>Victoire<br><span>du n°24</span></h1>
+    <p>Christophe et Pierre remportent<br>les 24 Heures de Noël.</p>
+    <div class="stats">
+      <div>Réaction<b class="mono" id="st-react">-</b></div>
+      <div>Arrêt au stand<b class="mono" id="st-pit">-</b></div>
+    </div>
+    <button class="btn" data-go="s-prize">Recevoir le prix du vainqueur</button>
+  </section>
+
+  <!-- le prix -->
+  <section class="screen" id="s-prize">
+    <div class="k">Le prix du vainqueur</div>
+    <div class="ticket">
+      <div class="main">
+        <div class="ev">Cette fois, pour de vrai</div>
+        <h3>Le Mans Classic</h3>
+        <div class="date">Dimanche 4 juillet 2027</div>
+        <div class="place">Circuit des 24 Heures, Le Mans</div>
+        <div class="details">
+          <div>Équipage<b>Christophe &amp; Pierre</b></div>
+          <div>Accès<b>Entrée + tribunes</b></div>
+        </div>
+      </div>
+      <div class="stub"><small>Places</small><b>2</b><small>Père &amp; fils</small></div>
+    </div>
+    <p class="words">On a gagné celle de Noël.<br>La prochaine, on va la voir <b>ensemble, au bord de la piste</b>.</p>
+    <p class="sign">Joyeux Noël Papa · Pierre</p>
+    <button class="btn ghost sign" onclick="location.reload()">Rejouer la course</button>
+  </section>
+
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const $ = id => document.getElementById(id);
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+const fmt = s => s.toFixed(s < 1 ? 3 : 1).replace(".", ",") + " s";
+
+/* ---------- position ---------- */
+let pos = 12;
+for(let i=0;i<12;i++) $("grid").appendChild(document.createElement("i"));
+function setPos(p){
+  pos = Math.max(1, Math.min(12, p));
+  const el = $("pos");
+  el.innerHTML = `P${pos}<small>/12</small>`;
+  el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  [...$("grid").children].forEach((d,i)=>d.classList.toggle("me", i===pos-1));
+}
+setPos(12);
+
+/* ---------- navigation ---------- */
+function go(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $(id).classList.add("on");
+  $("hud").classList.toggle("on", !["s-intro","s-finish","s-prize"].includes(id));
+  if(id==="s-prize") setTimeout(()=>{ $(id).classList.add("show"); confetti(6000); }, 300);
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+
+/* ---------- 1. le départ ---------- */
+const S = {phase:"idle", tOff:0, timers:[], react:null};
+const lights = [...$("lights").children];
+function startSeq(){
+  S.phase = "lighting"; $("startmsg").textContent = ""; $("startmsg").className = "msg";
+  $("startzone").textContent = "Attends…"; $("startzone").classList.add("armed");
+  lights.forEach(l=>l.classList.remove("on"));
+  lights.forEach((l,i)=>S.timers.push(setTimeout(()=>{ l.classList.add("on"); buzz(15); }, 700*(i+1))));
+  const off = 700*5 + 700 + Math.random()*1800;
+  S.timers.push(setTimeout(()=>{
+    lights.forEach(l=>l.classList.remove("on"));
+    S.phase = "go"; S.tOff = performance.now(); $("startzone").textContent = "TOUCHE !";
+  }, off));
+}
+$("startzone").addEventListener("pointerdown", e=>{
+  e.preventDefault();
+  if(S.phase==="idle") return startSeq();
+  if(S.phase==="lighting"){
+    S.timers.forEach(clearTimeout); S.timers = [];
+    lights.forEach(l=>l.classList.remove("on"));
+    S.phase = "idle"; buzz([80,60,80]);
+    $("startmsg").textContent = "Faux départ ! Les commissaires te laissent recommencer.";
+    $("startmsg").className = "msg ko";
+    $("startzone").textContent = "Recommencer"; $("startzone").classList.remove("armed");
+    return;
+  }
+  if(S.phase==="go"){
+    const rt = (performance.now() - S.tOff)/1000;
+    S.phase = "done"; S.react = rt; buzz(40);
+    const gain = rt < .35 ? 4 : rt < .6 ? 3 : 2;
+    setPos(pos - gain);
+    const mot = rt < .35 ? "Départ canon !" : rt < .6 ? "Bon départ !" : "Départ correct.";
+    $("startmsg").innerHTML = `${mot} Réaction en ${fmt(rt)}.<br>Tu passes ${gain} voitures.`;
+    $("startmsg").className = "msg ok";
+    $("startzone").classList.add("hide"); $("startnext").classList.remove("hide");
+  }
+});
+
+/* ---------- 2. les vitesses ---------- */
+const MIN=1000, MAX=9000, GLO=6900, GHI=8000, RED=8500;
+const ang = r => -90 + 180*(r-MIN)/(MAX-MIN);           // degrés, -90 = gauche
+function pt(r, rad=80){ const a=(ang(r)-90)*Math.PI/180; return [100+rad*Math.cos(a), 110+rad*Math.sin(a)]; }
+function arc(r1,r2){ const [x1,y1]=pt(r1),[x2,y2]=pt(r2); return `M${x1} ${y1} A80 80 0 0 1 ${x2} ${y2}`; }
+$("gz").setAttribute("d", arc(GLO,GHI)); $("rz").setAttribute("d", arc(RED,MAX));
+for(let r=1000;r<=9000;r+=1000){ const [a,b]=pt(r,66),[c,d]=pt(r,58);
+  $("ticks").insertAdjacentHTML("beforeend",`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#7f8b97" stroke-width="2"/><text x="${pt(r,47)[0]}" y="${pt(r,47)[1]+3}" fill="#7f8b97" font-size="8" text-anchor="middle" font-family="Menlo">${r/1000}</text>`); }
+const G = {phase:"idle", gear:2, rpm:MIN, t0:0, raf:0, dur:1.5};
+function needle(r){ $("needle").setAttribute("transform", `rotate(${ang(r)} 100 110)`); }
+needle(MIN);
+function runGear(){
+  G.phase = "rev"; G.t0 = performance.now(); G.dur = 1.55 - (G.gear-2)*.12;
+  $("gearzone").textContent = `PASSER LA ${G.gear+1}e`; $("gearzone").classList.add("armed");
+  cancelAnimationFrame(G.raf);
+  (function f(now){
+    const p = (now - G.t0)/1000/G.dur;
+    G.rpm = 3000 + (MAX-3000)*Math.pow(Math.min(p,1),1.25);
+    needle(G.rpm);
+    if(G.rpm >= MAX - 1){ return failGear("Rupteur ! Tu as trop attendu. On reprend ce rapport."); }
+    if(G.phase==="rev") G.raf = requestAnimationFrame(f);
+  })(G.t0);
+}
+function failGear(text){
+  G.phase = "pause"; cancelAnimationFrame(G.raf); buzz([80,60,80]);
+  $("gearmsg").textContent = text; $("gearmsg").className = "msg ko";
+  $("gearzone").textContent = "Réessayer"; $("gearzone").classList.remove("armed");
+}
+$("gearzone").addEventListener("pointerdown", e=>{
+  e.preventDefault();
+  if(G.phase==="idle"||G.phase==="pause"){ $("gearmsg").textContent=""; return runGear(); }
+  if(G.phase!=="rev") return;
+  if(G.rpm < GLO) return failGear("Trop tôt, le moteur s'essouffle. On reprend ce rapport.");
+  if(G.rpm > GHI) return failGear("Trop tard, tu as perdu du temps. On reprend ce rapport.");
+  cancelAnimationFrame(G.raf); buzz(30);
+  G.gear++; $("gearnum").textContent = G.gear; setPos(pos-1);
+  if(G.gear >= 6){
+    G.phase = "done";
+    $("gearmsg").textContent = "Quatre passages parfaits, quatre voitures de passées !"; $("gearmsg").className = "msg ok";
+    $("gearzone").classList.add("hide"); $("gearnext").classList.remove("hide");
+    return;
+  }
+  $("gearmsg").textContent = `${G.gear}e passée, une voiture de moins devant !`; $("gearmsg").className = "msg ok";
+  G.phase = "between";
+  setTimeout(runGear, 450);
+});
+
+/* ---------- 3. le stand ---------- */
+const P = {taps:0, need:10, t0:0, timer:0, done:false};
+const wheels = [...$("wheels").children];
+$("pittap").addEventListener("pointerdown", e=>{
+  e.preventDefault();
+  if(P.done) return;
+  if(P.taps===0){ P.t0 = performance.now();
+    P.timer = setInterval(()=>{ $("pittimer").textContent = fmt((performance.now()-P.t0)/1000); }, 50); }
+  P.taps++; buzz(8);
+  const w = Math.min(3, Math.floor((P.taps-1)/P.need)), inW = (P.taps-1)%P.need + 1;
+  wheels[w].querySelector(".fill").style.height = (inW/P.need*100)+"%";
+  if(inW===P.need) wheels[w].classList.add("done");
+  if(P.taps >= P.need*4){
+    P.done = true; clearInterval(P.timer);
+    const t = (performance.now()-P.t0)/1000; P.time = t;
+    $("pittimer").textContent = fmt(t); buzz([40,40,120]);
+    const mot = t < 5 ? "Arrêt éclair" : t < 8 ? "Bel arrêt" : "Arrêt propre";
+    const before = pos; setPos(2);
+    $("pitmsg").innerHTML = `${mot} : ${fmt(t)}. Les autres s'arrêtent à leur tour,<br>tu ressors <b>2e</b>, juste derrière le n°7.`;
+    $("pitmsg").className = "msg ok";
+    $("pittap").classList.add("hide"); $("pitnext").classList.remove("hide");
+  }
+});
+
+/* ---------- 4. le freinage ---------- */
+const B = {phase:"idle", x:0, raf:0, z0:.62, z1:.76, dur:1.7, tries:0};
+function placeZone(){ $("zone").style.left = (B.z0*100)+"%"; $("zone").style.width = ((B.z1-B.z0)*100)+"%"; }
+function placeCars(x){ $("mecar").style.left = (6 + x*88)+"%"; $("rival").style.left = (14 + Math.min(x,.9)*80)+"%"; }
+placeZone(); placeCars(0);
+function runBrake(){
+  B.phase = "run"; const t0 = performance.now();
+  $("brakezone").textContent = "FREINER"; $("brakezone").classList.add("armed"); $("brakemsg").textContent = "";
+  (function f(now){
+    const p = Math.min(1,(now-t0)/1000/B.dur);
+    B.x = Math.pow(p,1.6); placeCars(B.x);
+    if(p>=1) return brakeFail("Trop tard ! Tout droit dans le bac à graviers. Les commissaires te remettent en piste.");
+    if(B.phase==="run") B.raf = requestAnimationFrame(f);
+  })(t0);
+}
+function brakeFail(text){
+  B.phase = "pause"; cancelAnimationFrame(B.raf); B.tries++; buzz([80,60,80]);
+  // la zone s'élargit un peu à chaque essai, pour qu'il finisse par y arriver
+  B.z0 = Math.max(.45, B.z0 - .03); B.z1 = Math.min(.86, B.z1 + .02); B.dur += .15; placeZone();
+  $("brakemsg").textContent = text; $("brakemsg").className = "msg ko";
+  $("brakezone").textContent = "Retenter le virage"; $("brakezone").classList.remove("armed");
+}
+$("brakezone").addEventListener("pointerdown", e=>{
+  e.preventDefault();
+  if(B.phase==="idle"||B.phase==="pause"){ placeCars(0); return runBrake(); }
+  if(B.phase!=="run") return;
+  if(B.x < B.z0) return brakeFail("Trop tôt ! Le n°7 ferme la porte. On retente au tour suivant.");
+  if(B.x > B.z1) return brakeFail("Trop tard ! Tu tires tout droit. On retente au tour suivant.");
+  B.phase = "done"; cancelAnimationFrame(B.raf); buzz([30,30,30,30,200]);
+  $("mecar").style.transition = "left .8s ease-out"; $("rival").style.transition = "left .8s ease-out";
+  $("mecar").style.left = "86%"; $("rival").style.left = "70%";
+  setPos(1);
+  $("brakemsg").innerHTML = "Freinage parfait ! Tu passes le n°7 à l'intérieur.<br><b>Tu es en tête !</b>"; $("brakemsg").className = "msg hl";
+  $("brakezone").classList.add("hide");
+  setTimeout(()=>{
+    $("st-react").textContent = S.react ? fmt(S.react) : "-";
+    $("st-pit").textContent = P.time ? fmt(P.time) : "-";
+    go("s-finish"); confetti(3500);
+  }, 2600);
+});
+
+/* ---------- confettis ---------- */
+function confetti(ms){
+  const c = $("confetti"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ["#ffd400","#ffffff","#18c964","#ff3b3b","#111111"];
+  const Q = Array.from({length:140},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,
+    w:5+Math.random()*6,h:8+Math.random()*8,vy:2+Math.random()*3.5,vx:-1+Math.random()*2,
+    a:Math.random()*6,va:-.1+Math.random()*.2,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const end = performance.now()+ms;
+  (function f(now){
+    x.clearRect(0,0,c.width,c.height);
+    for(const p of Q){ p.x+=p.vx; p.y+=p.vy; p.a+=p.va;
+      if(p.y>c.height && now<end){ p.y=-20; p.x=Math.random()*c.width; }
+      x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h); x.restore(); }
+    if(now<end+4000) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height);
+  })(performance.now());
+}
+</script>
+</body>
+</html>
